@@ -21,7 +21,7 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 	 *
 	 * ## OPTIONS
 	 *
-	 * <id>
+	 * [<id>]
 	 * : The Attachment ID.
 	 *
 	 * [--all]
@@ -41,7 +41,11 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 		/**
 		 * File given
 		 */
-		if ( $args[0] ) {
+		if ( isset( $args[0] ) ) {
+			if ( ! ctype_digit( (string) $args[0] ) || (int) $args[0] < 1 ) {
+				\WP_CLI::error( 'The attachment ID must be a positive integer.' );
+			}
+
 			$attachment_id = (int) $args[0];
 			$attachment    = get_post( $attachment_id );
 
@@ -59,7 +63,7 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 			return;
 		}
 
-		if ( ! $assoc_args['all'] ) {
+		if ( empty( $assoc_args['all'] ) ) {
 			\WP_CLI::error( 'You need to specify an attachment id or --all param to protect every file.' );
 		}
 
@@ -73,13 +77,15 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 			\WP_CLI::error( 'No media into your library.' );
 		}
 
-		$count = count( $attachments );
+		$count  = count( $attachments );
+		$failed = false;
 		\WP_CLI::warning( sprintf( '%d medias.', $count ) );
 		$progress = \WP_CLI\Utils\make_progress_bar( 'Protecting medias', $count );
 		foreach ( $attachments as $attachment ) {
 			$moved = $this->protect_media( $attachment );
 
 			if ( is_wp_error( $moved ) ) {
+				$failed = true;
 				\WP_CLI::error( $moved->get_error_message(), false );
 				$progress->tick();
 				continue;
@@ -89,6 +95,10 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 		}
 
 		$progress->finish();
+
+		if ( $failed ) {
+			\WP_CLI::halt( 1 );
+		}
 	}
 
 	/**
@@ -96,7 +106,7 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 	 *
 	 * ## OPTIONS
 	 *
-	 * <id>
+	 * [<id>]
 	 * : The Attachment ID.
 	 *
 	 * [--all]
@@ -118,7 +128,11 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 		/**
 		 * File given
 		 */
-		if ( $args[0] ) {
+		if ( isset( $args[0] ) ) {
+			if ( ! ctype_digit( (string) $args[0] ) || (int) $args[0] < 1 ) {
+				\WP_CLI::error( 'The attachment ID must be a positive integer.' );
+			}
+
 			$attachment_id = (int) $args[0];
 			$attachment    = get_post( $attachment_id );
 
@@ -136,7 +150,7 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 			return;
 		}
 
-		if ( ! $assoc_args['all'] ) {
+		if ( empty( $assoc_args['all'] ) ) {
 			\WP_CLI::error( 'You need to specify an attachment id or --all param to unprotect every file.' );
 		}
 
@@ -150,13 +164,15 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 			\WP_CLI::error( 'No media into your library.' );
 		}
 
-		$count = count( $attachments );
+		$count  = count( $attachments );
+		$failed = false;
 		\WP_CLI::warning( sprintf( '%d medias.', $count ) );
 		$progress = \WP_CLI\Utils\make_progress_bar( 'Unprotecting medias', $count );
 		foreach ( $attachments as $attachment ) {
-			$moved = $this->protect_media( $attachment );
+			$moved = $this->unprotect_media( $attachment );
 
 			if ( is_wp_error( $moved ) ) {
+				$failed = true;
 				\WP_CLI::error( $moved->get_error_message(), false );
 				$progress->tick();
 				continue;
@@ -166,6 +182,10 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 		}
 
 		$progress->finish();
+
+		if ( $failed ) {
+			\WP_CLI::halt( 1 );
+		}
 	}
 
 
@@ -190,7 +210,7 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 		if ( 'default' == $attachment->mgjp_mv_permission_select || ! isset( $permissions[ $attachment->mgjp_mv_permission_select ] ) ) {
 			delete_post_meta( $attachment->ID, '_mgjp_mv_permission' );
 		} else {
-			update_post_meta( $attachment->ID, '_mgjp_mv_permission', $attachment['mgjp_mv_permission_select'] );
+			update_post_meta( $attachment->ID, '_mgjp_mv_permission', $attachment->mgjp_mv_permission_select );
 		}
 
 		return true;
