@@ -77,13 +77,15 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 			\WP_CLI::error( 'No media into your library.' );
 		}
 
-		$count = count( $attachments );
+		$count  = count( $attachments );
+		$failed = false;
 		\WP_CLI::warning( sprintf( '%d medias.', $count ) );
 		$progress = \WP_CLI\Utils\make_progress_bar( 'Protecting medias', $count );
 		foreach ( $attachments as $attachment ) {
 			$moved = $this->protect_media( $attachment );
 
 			if ( is_wp_error( $moved ) ) {
+				$failed = true;
 				\WP_CLI::error( $moved->get_error_message(), false );
 				$progress->tick();
 				continue;
@@ -93,6 +95,10 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 		}
 
 		$progress->finish();
+
+		if ( $failed ) {
+			\WP_CLI::halt( 1 );
+		}
 	}
 
 	/**
@@ -158,13 +164,15 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 			\WP_CLI::error( 'No media into your library.' );
 		}
 
-		$count = count( $attachments );
+		$count  = count( $attachments );
+		$failed = false;
 		\WP_CLI::warning( sprintf( '%d medias.', $count ) );
 		$progress = \WP_CLI\Utils\make_progress_bar( 'Unprotecting medias', $count );
 		foreach ( $attachments as $attachment ) {
 			$moved = $this->unprotect_media( $attachment );
 
 			if ( is_wp_error( $moved ) ) {
+				$failed = true;
 				\WP_CLI::error( $moved->get_error_message(), false );
 				$progress->tick();
 				continue;
@@ -174,6 +182,10 @@ class Media_Vault_CLI extends \WP_CLI_Command {
 		}
 
 		$progress->finish();
+
+		if ( $failed ) {
+			\WP_CLI::halt( 1 );
+		}
 	}
 
 
